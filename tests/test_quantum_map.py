@@ -399,17 +399,38 @@ class ArgumentTests(unittest.TestCase):
         def field(a, m): a['uses'].append(['quantum-computing', 'A result.', 'A step.'])
         def kind(a, m): a['yields'] = 'insight'
         def few(a, m): del a['uses'][2:]
+        def alone(a, m): del a['uses'][1:]; a['papers'] = [list(u) for u in m.arguments[-1]['papers']]
         for change, message in [(unknown, 'unknown place no-such-place'), (twice, 'is used twice'),
                                 (silent, 'needs the conclusion'), (field, 'not a field'), (kind, 'yields must be'),
-                                (few, 'at least three places')]:
+                                (few, 'at least three results'), (alone, 'at least two places')]:
             with self.subTest(message):
                 self.assertTrue(any(message in e for e in self.errors(change)), self.errors(change))
+
+    def test_a_paper_use_cites_an_approved_paper_and_one_of_its_methods(self):
+        m = qmap.load()
+        paper = next(a for a in m.arguments if a.get('papers'))['papers'][0]
+        def unknown(a, m): a['papers'] = [['0000.00000', 0, 'A result.', 'A step.']]
+        def method(a, m): a['papers'] = [[paper[0], 99, 'A result.', 'A step.']]
+        def twice(a, m): a['papers'] = [list(paper), list(paper)]
+        def silent(a, m): a['papers'] = [[paper[0], paper[1], ' ', 'A step.']]
+        def shape(a, m): a['papers'] = [[paper[0], '0', 'A result.', 'A step.']]
+        for change, message in [(unknown, 'not an approved paper'), (method, 'has no method 99'), (twice, 'cited twice'),
+                                (silent, f'{paper[0]} needs the conclusion'), (shape, 'method number')]:
+            with self.subTest(message):
+                self.assertTrue(any(message in e for e in self.errors(change)), self.errors(change))
+
+    def test_papers_complete_a_move_with_two_places(self):
+        m = qmap.load()
+        a = next(a for a in m.arguments if len(a['uses']) == 2 and a.get('papers'))
+        self.assertEqual([e for e in qmap.argument_errors(m) if a['id'] in e], [])
+        def bare(b, m): b.update(json.loads(json.dumps(a))); b['papers'] = []
+        self.assertTrue(any('at least three results' in e for e in self.errors(bare)))
 
     def test_a_move_must_cross_subfields(self):
         m = qmap.load()
         parent = m.places[m.arguments[0]['uses'][0][0]]['parent']
         same = [p for p, v in m.places.items() if v.get('parent') == parent and 'pos' in v][:3]
-        def narrow(a, m): a['uses'] = [[p, 'A result.', 'A step.'] for p in same]
+        def narrow(a, m): a['uses'] = [[p, 'A result.', 'A step.'] for p in same]; a['papers'] = []
         self.assertTrue(any('at least two subfields' in e for e in self.errors(narrow)))
 
     def test_moves_reach_cards_and_pages(self):
@@ -433,6 +454,31 @@ class ArgumentTests(unittest.TestCase):
         self.assertIn(a['id'], [l[0] for l in cards[pid]['arg']])
         if text:
             self.assertIn('<h2>Proved the same way</h2>', text)
+
+    def test_cited_papers_reach_place_pages_and_paper_pages(self):
+        import importlib.util as iu
+        m = qmap.load()
+        a = next(a for a in m.arguments if a.get('papers') and any(m.places[u[0]].get('page') for u in a['uses']))
+        pid = next(u[0] for u in a['uses'] if m.places[u[0]].get('page'))
+        paper, k, conclusion, step = a['papers'][0]
+        here = next(l for l in qmap.argument_links(m)[pid] if l[0] == a['id'])
+        self.assertIn([paper, m.papers[paper]['title'], conclusion], here[5])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / 'places').mkdir()
+            qmap.build_place_pages(m, out)
+            text = (out / 'places' / f'{pid}.html').read_text()
+        self.assertIn(f'href="../../news/papers/{paper}/index.html"', text)
+        spec = iu.spec_from_file_location('paper_news', ROOT / 'scripts/paper_news.py')
+        news = iu.module_from_spec(spec)
+        spec.loader.exec_module(news)
+        data = news.load_papers(ROOT)
+        moves = news.map_moves(ROOT, data['papers'])
+        (name, said, places, _), = [x for x in moves[(paper, k)] if x[0] == a['name']]
+        self.assertEqual(said, step)
+        self.assertIn(f'../../../quantum-map/places/{pid}.html', [h for h, _, _ in places])
+        page = news.paper_page(next(p for p in data['papers'] if p['id'] == paper), None, None, moves)
+        self.assertIn('Same move on the map', page)
 
 
 class PlacePageTests(unittest.TestCase):

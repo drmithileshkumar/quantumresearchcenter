@@ -158,6 +158,7 @@ class Map:
         (arguments.json, §A4 Arguments)."""
         self.world, self.files, self.layout, self.threads = world, files, layout, threads or []
         self.arguments = arguments or []
+        self.papers = {}  # approved papers that arguments may cite: id -> {title, methods}; load() fills it
         self.places, self.home, self.duplicates = {}, {}, []
         for home, entries in [('world', world)] + sorted(files.items()):
             for place in entries:
@@ -230,9 +231,21 @@ def load(data=DATA):
     world = json.loads((data / 'world.json').read_text())
     files = {path.stem: json.loads(path.read_text()) for path in sorted((data / 'places').glob('*.json'))}
     layout, threads, arguments = data / 'layout.json', data / 'threads.json', data / 'arguments.json'
-    return Map(world, files, json.loads(layout.read_text()) if layout.is_file() else None,
-               json.loads(threads.read_text()) if threads.is_file() else None,
-               json.loads(arguments.read_text()) if arguments.is_file() else None)
+    m = Map(world, files, json.loads(layout.read_text()) if layout.is_file() else None,
+            json.loads(threads.read_text()) if threads.is_file() else None,
+            json.loads(arguments.read_text()) if arguments.is_file() else None)
+    m.papers = paper_index()
+    return m
+
+
+def paper_index(root=ROOT):
+    """Approved papers by id, with the title and technique names that an argument's paper use cites."""
+    out = {}
+    for path in sorted((root / 'content/papers').glob('*.json')):
+        d = json.loads(path.read_text())
+        if d.get('status') == 'approved' and d.get('id'):
+            out[d['id']] = {'title': d.get('title', ''), 'methods': [x.get('technique', '') for x in d.get('methods') or []]}
+    return out
 
 
 def dump(entries):
@@ -1502,10 +1515,12 @@ ARGUMENT_YIELDS = ('impossibility', 'uniqueness', 'bound', 'existence', 'constru
 
 
 def argument_errors(m):
-    """An argument is one proof move that decides a result in at least three places, in at least two subfields;
-    each use names the place, the conclusion reached there, and the step where the move does the work."""
+    """An argument is one proof move that decides results in at least two places and three results in all, places
+    and papers together, across at least two subfields. Each use names the place, or the paper and the number of its
+    method, then the conclusion reached there and the step where the move does the work."""
     errors = []
     ids = Counter(a.get('id') for a in m.arguments)
+    walk = crosswalk()
     for a in m.arguments:
         aid = a.get('id')
         where = f'argument {aid}:'
@@ -1518,8 +1533,13 @@ def argument_errors(m):
                 errors.append(f'{where} needs a {key}')
         if a.get('yields') not in ARGUMENT_YIELDS:
             errors.append(f'{where} yields must be one of {", ".join(ARGUMENT_YIELDS)}')
-        uses, seen = a.get('uses', []), set()
-        for use in uses:
+
+        def said(who, conclusion, step):
+            if not conclusion.strip() or not step.strip() or PLACEHOLDER.search(conclusion + ' ' + step):
+                errors.append(f'{where} {who} needs the conclusion reached there and the step where the move works')
+
+        seen, cited, parents = set(), set(), set()
+        for use in a.get('uses', []):
             if not (isinstance(use, list) and len(use) == 3 and all(isinstance(x, str) for x in use)):
                 errors.append(f'{where} each use is [place id, conclusion, step]')
                 continue
@@ -1528,26 +1548,46 @@ def argument_errors(m):
                 errors.append(f'{where} unknown place {pid}')
             elif m.places[pid]['kind'] == 'continent' or 'pos' not in m.places[pid]:
                 errors.append(f'{where} {pid} must be a placed place, not a field')
+            else:
+                parents.add(m.places[pid].get('parent'))
             if pid in seen:
                 errors.append(f'{where} {pid} is used twice')
             seen.add(pid)
-            if not conclusion.strip() or not step.strip() or PLACEHOLDER.search(conclusion + ' ' + step):
-                errors.append(f'{where} {pid} needs the conclusion reached there and the step where the move works')
-        if len(seen) < 3:
-            errors.append(f'{where} a move must decide results in at least three places')
-        parents = {m.places[p].get('parent') for p in seen if p in m.places}
-        if len(seen) >= 3 and len(parents) < 2:
-            errors.append(f'{where} its places must span at least two subfields')
+            said(pid, conclusion, step)
+        for use in a.get('papers', []):
+            if not (isinstance(use, list) and len(use) == 4 and isinstance(use[1], int)
+                    and all(isinstance(use[i], str) for i in (0, 2, 3))):
+                errors.append(f'{where} each paper use is [paper id, method number, conclusion, step]')
+                continue
+            paper, k, conclusion, step = use
+            if paper not in m.papers:
+                errors.append(f'{where} {paper} is not an approved paper')
+            elif not 0 <= k < len(m.papers[paper]['methods']):
+                errors.append(f'{where} paper {paper} has no method {k}')
+            if paper in cited:
+                errors.append(f'{where} paper {paper} is cited twice')
+            cited.add(paper)
+            parents |= {m.places[x].get('parent') for x in walk.get(f'news/papers/{paper}/index.html', [])
+                        if x in m.places}
+            said(paper, conclusion, step)
+        if len(seen) < 2:
+            errors.append(f'{where} a move must decide results in at least two places')
+        if len(seen) + len(cited) < 3:
+            errors.append(f'{where} a move must decide at least three results, places and papers together')
+        elif len(parents) < 2:
+            errors.append(f'{where} its results must span at least two subfields')
     return errors
 
 
 def argument_links(m):
-    """place id -> [[argument id, name, conclusion here, step here, [[other place, its conclusion], …]], …]."""
+    """place id -> [[argument id, name, conclusion here, step here, [[other place, its conclusion], …],
+    [[paper id, paper title, its conclusion], …]], …]."""
     out = defaultdict(list)
     for a in m.arguments:
         uses = [u for u in a.get('uses', []) if isinstance(u, list) and len(u) == 3 and u[0] in m.places]
+        cites = [[p, m.papers[p]['title'], c] for p, _, c, _ in a.get('papers', []) if p in m.papers]
         for pid, conclusion, step in uses:
-            out[pid].append([a['id'], a['name'], conclusion, step, [[o, c] for o, c, _ in uses if o != pid]])
+            out[pid].append([a['id'], a['name'], conclusion, step, [[o, c] for o, c, _ in uses if o != pid], cites])
     return out
 
 
@@ -1710,8 +1750,10 @@ def build_place_pages(m, out, items=None):
             blocks = ''.join(
                 f'<h3>{html.escape(name)}</h3><p>{html.escape(step, quote=False)}</p><ul class="place-list">' +
                 ''.join(f'<li><a href="{ref(o)}">{html.escape(m.places[o]["name"])}</a> '
-                        f'<span>{html.escape(c, quote=False)}</span></li>' for o, c in others) + '</ul>'
-                for _, name, _, step, others in uses)
+                        f'<span>{html.escape(c, quote=False)}</span></li>' for o, c in others) +
+                ''.join(f'<li><a href="{up}news/papers/{html.escape(q)}/index.html">{html.escape(title)}</a> '
+                        f'<span>Paper · {html.escape(c, quote=False)}</span></li>' for q, title, c in cites) + '</ul>'
+                for _, name, _, step, others, cites in uses)
             return '<h2>Proved the same way</h2>' + blocks
 
         own = items.get(pid, [])

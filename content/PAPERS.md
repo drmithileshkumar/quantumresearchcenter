@@ -66,3 +66,11 @@ and in the shortlist for review before approval. The build and approval service
 reject approved papers without methods. Base these explanations on the paper's
 body, not just its abstract; distinguish editorial transfer suggestions from
 results established by the authors.
+
+When a method makes one of the proof moves in `content/quantum-map/arguments.json`,
+add the paper to that move's `papers` list as `[arXiv id, method number,
+conclusion, step]` (method numbers count from 0), following §A4 Arguments of
+`content/quantummap.md`. The paper's page then shows **Same move on the map**
+under that method, and the map shows the paper on the places that share it.
+Judge the match by the method's derivation, not its title; when in doubt, leave
+it out.

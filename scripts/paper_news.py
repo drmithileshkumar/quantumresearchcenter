@@ -75,11 +75,37 @@ def summary_html(p):
 def description_html(p):
     return ''.join(f'<p>{esc(x)}</p>' for x in p.get('description', []))
 
-def methods_html(p, heading='h5'):
+def map_moves(root, papers):
+    """Proof moves (content/quantum-map/arguments.json) that a paper's method shares with places on the map:
+    (paper id, method number) -> [(move name, step in this paper, [(href, place name, conclusion)],
+    [(href, other paper's title, conclusion)])], with hrefs relative to the paper's page."""
+    path = root/'content/quantum-map/arguments.json'
+    if not path.is_file(): return {}
+    places = {x['id']: x for f in sorted((root/'content/quantum-map/places').glob('*.json')) for x in json.loads(f.read_text())}
+    titles = {q['id']: q['title'] for q in papers if q.get('status') == 'approved'}
+    out = {}
+    for a in json.loads(path.read_text()):
+        uses = [('../../../quantum-map/places/'+pid+'.html' if places[pid].get('page') else '../../../quantum-map/index.html#place='+pid, places[pid]['name'], c)
+                for pid, c, _ in a.get('uses', []) if pid in places]
+        cites = a.get('papers', [])
+        for pid, k, _, step in cites:
+            others = [('../'+o.replace('/', '-')+'/index.html', titles[o], c) for o, _, c, _ in cites if o != pid and o in titles]
+            out.setdefault((pid, k), []).append((a['name'], step, uses, others))
+    return out
+
+def moves_html(moves):
+    out = ''
+    for name, step, uses, others in moves:
+        out += (f'<div class="paper-reuse"><p class="paper-reuse-label">Same move on the map</p><p><strong>{esc(name)}.</strong> {esc(step)}</p><ul>'
+                + ''.join(f'<li><a href="{esc(href)}">{esc(label)}</a>: {esc(said)}</li>' for href, label, said in uses + others) + '</ul></div>')
+    return out
+
+def methods_html(p, heading='h5', moves=None):
     out = '<ol class="method-list">'
-    for method in p['methods']:
+    for k, method in enumerate(p['methods']):
         out += f'<li><{heading}>{esc(method["technique"])}</{heading}><p>{esc(method["explanation"])}</p>'+''.join(f'<p class="paper-math">{esc(x)}</p>' for x in method.get('math', []))
-        out += f'<div class="paper-reuse"><p class="paper-reuse-label">How to reuse it</p><p>{esc(method["transfer"])}</p></div></li>'
+        out += f'<div class="paper-reuse"><p class="paper-reuse-label">How to reuse it</p><p>{esc(method["transfer"])}</p></div>'
+        out += moves_html((moves or {}).get((p['id'], k), []))+'</li>'
     return out+f'</ol><p class="paper-meta">Source: <a href="https://arxiv.org/html/{esc(p["id"]+p["version"])}">{esc(p["methods_source_section"])}</a>. {esc(p["methods_basis"])}</p>'
 
 def context_html(p):
@@ -109,14 +135,14 @@ def entry(p, papers=''):
         f'<p class="paper-authors">{esc(p["authors"])}</p>{source_line(p)}{summary_html(p)}'
         f'<p class="paper-entry-methods"><span>Methods</span> {techniques}</p><a class="paper-read" href="{papers}{pid}/index.html">Read the full entry →</a></section>')
 
-def paper_page(p, newer, older):
+def paper_page(p, newer, older, moves=None):
     pid = pid_of(p)
     def pager(q, label, rel):
         return f'<a rel="{rel}" href="../{pid_of(q)}/index.html"><small>{label}</small>{esc(q["title"])}</a>' if q else '<span></span>'
     return (f'<article class="paper-page" data-topic="{p["topic"]}"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../index.html">Research Papers</a></li><li><a href="../index.html?topic={p["topic"]}">{esc(TOPICS[p["topic"]])}</a></li></ol></nav>'
         f'<header class="paper-page-header"><p class="kicker paper-kicker">{esc(TOPICS[p["topic"]])} · {esc(p["kind"])}</p><h1>{esc(p["title"])}</h1><p class="paper-authors">{esc(p["authors"])}</p>{source_line(p)}</header>'
         f'{summary_html(p)}<section id="detail" class="paper-page-section"><h2>The paper in detail</h2>{description_html(p)}</section>'
-        f'<section id="methods" class="paper-page-section"><h2>Transferable methods</h2>{methods_html(p, "h3")}</section>'
+        f'<section id="methods" class="paper-page-section"><h2>Transferable methods</h2>{methods_html(p, "h3", moves)}</section>'
         f'<section id="context" class="paper-page-section"><h2>Context &amp; limitations</h2>{context_html(p)}</section>'
         f'<nav class="paper-pager" aria-label="More selected papers">{pager(newer, "← Newer", "prev")}{pager(older, "Older →", "next")}</nav></article>')
 
@@ -154,10 +180,11 @@ def render_news(root, page, outputs, site_url):
     page('news/papers.html','Recent paper shortlist',body,[(None,'On this page'),('#selection','Find & select'),*[(f'#paper-{pid_of(p)}',p['title']) for p in candidates]])
 
     # One page per approved paper, ordered newest selection first.
+    moves = map_moves(root, data['papers'])
     for i, p in enumerate(approved):
         newer = approved[i-1] if i else None
         older = approved[i+1] if i+1 < len(approved) else None
-        page(paper_path(p), p['title'], paper_page(p, newer, older),
+        page(paper_path(p), p['title'], paper_page(p, newer, older, moves),
             [(None,'On this page'),('#detail','The paper in detail'),('#methods','Transferable methods'),('#context','Context & limitations'),(None,'Selected papers'),(f'../archive/{p["approved_on"][:7]}/index.html#paper-{pid_of(p)}','Back to the list'),(f'../index.html?topic={p["topic"]}','More in '+TOPICS[p['topic']])],
             description=p['problem'])
 

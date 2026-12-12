@@ -924,9 +924,13 @@
     let proved = null;  // the proof moves that decide a result here, and the other places they decide results in
     if (data && data.arg && data.arg.length) {
       proved = el('div', {className: 'qmap-proved'}, el('h3', {textContent: 'Proved the same way'}),
-        el('ul', {}, ...data.arg.map(([, name, , step, others]) => el('li', {className: 'qmap-station'},
+        el('ul', {}, ...data.arg.map(([, name, , step, others, papers = []]) => el('li', {className: 'qmap-station'},
           el('strong', {textContent: name}), el('p', {textContent: step}),
-          el('p', {className: 'meta'}, 'Also in ', ...others.flatMap(([o], i) => i ? [', ', placeButton(o)] : [placeButton(o)]))))));
+          el('p', {className: 'meta'}, 'Also in ', ...others.flatMap(([o], i) => i ? [', ', placeButton(o)] : [placeButton(o)])),
+          ...(papers.length ? [el('p', {className: 'meta'}, 'In papers: ', ...papers.flatMap(([id, title], i) => {
+            const link = el('a', {href: `../news/papers/${id}/index.html`, textContent: title});
+            return i ? ['; ', link] : [link];
+          }))] : [])))));
       nodes.push(proved);
     }
     if (data && data.pg) nodes.push(el('p', {className: 'qmap-more'}, el('a', {href: data.pg, textContent: `Read the full page on ${e.name}`})));

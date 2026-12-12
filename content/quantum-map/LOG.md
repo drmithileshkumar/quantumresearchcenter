@@ -590,3 +590,20 @@ One entry per session, newest last (content/quantummap.md §B9).
 - Checked by eye: the Born rule card and the Spectral theorem page.
 - Report after: place pages 13. Problems: none. / Relocations: none.
 - Next: add the place's moves with each new page (§B7); consider extending `uses` to papers' methods, so that a paper's proof can be linked to the places that share its move.
+
+## 2026-12-12 — Arguments extended to paper methods
+- `arguments.json` moves now take `papers`: `[arXiv id, method number, conclusion, step]` (§A4 Arguments). Admission is now at least two places, three results with papers, and two subfields; a paper's subfields come from its places in `crosswalk.json`.
+- Read the full methods of about 40 of the 648 paper methods, picked by title and keyword, and kept those whose derivation makes the move. Sixteen paper uses:
+  - Two computations disagree in sign: 2610.26465 (row and column signs in every doily grid), 2611.21840 (an all-versus-nothing parity contradiction against shallow classical circuits).
+  - Signed routes cancel: 2612.17141 (Sorkin's sum by Möbius inversion), 2611.40785 (exclusion by destructive interference).
+  - Apply linearity to a superposition: 2611.23165 (lattice-surgery teleportation), 2612.13839 (phase kickback from a catalyst's eigenstates), 2612.17325 (oblivious amplitude amplification).
+  - Split into a parallel and an orthogonal part: 2611.03639 (channel tomography error inside and outside the image), 2611.16398 (Grover's plane and its frozen complement).
+  - Expand in the basis of what acts: 2610.36936 (shared eigenbasis as classical dephasing), 2611.09540 (Liouvillian eigenoperators under detailed balance).
+- Two moves held back in the pilot are admitted with papers:
+  - Read a quantity as the generator of a motion: Hermitian operators, Observables; 2611.13428 (Mandelstam–Tamm for fermionic rotations), 2610.31230 (a conserved quantity changes only through dissipators).
+  - Count dimensions on both sides: Tensor product, State vectors; 2611.05317 (Schmidt rank from counting product terms), 2611.21349 (rank counting for unitary orbits), 2612.14414 (a quaternionic dimension count).
+- Rejected after reading the derivation: a determinant phase (2611.10481), fermionic reordering signs (2611.25074), a zero-versus-nonzero product (2611.29626), trace-zero orbits (2611.16921), a coherence cycle (2610.35253), and Schur's lemma for "A requirement on every state fixes the form" (2611.08233: symmetry, not a rule tested on one state). That move has no paper yet.
+- Shown on place cards and pages after the places, and on each paper's page as **Same move on the map** under the method (`scripts/paper_news.py`). `content/PAPERS.md` asks new papers to be matched against the moves.
+- Checked by eye: the Observables card, the Tensor product page, the 2612.13839 paper page. One conclusion that repeated its paper's title was rewritten from the paper's result.
+- Report after: place pages 13; 8 moves, 15 places, 16 papers. Problems: none. / Relocations: none.
+- Next: match the remaining methods by reading, not by title; new pages bring new moves.

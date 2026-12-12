@@ -199,6 +199,9 @@ Prerequisites and related links connect terms: to read about the Born rule you n
   "yields": "bound",
   "uses": [
     ["inner-product", "A transition probability never exceeds one (Cauchy–Schwarz).", "The remainder orthogonal to ψ only adds length, so |⟨ψ|φ⟩| ≤ ‖φ‖."]
+  ],
+  "papers": [
+    ["2611.03639", 1, "Errors within an isometry's image are learned at Heisenberg scaling; …", "Writing the estimate as zV+Δ with Δ orthogonal to V makes the squared norms add; …"]
   ]
 }
 ```
@@ -207,6 +210,7 @@ Prerequisites and related links connect terms: to read about the Born rule you n
 - **`instance`**: the smallest example where the move does all the work, in TeX.
 - **`yields`**: what kind of conclusion the move reaches: `impossibility`, `uniqueness`, `bound`, `existence`, `construction` or `equivalence`.
 - **`uses`**: `[place id, conclusion, step]`. The conclusion is the result reached at that place, one sentence; the step says where in its derivation the move works. A use with no conclusion, or one where the move appears but decides nothing, does not belong.
+- **`papers`** (optional): `[paper id, method number, conclusion, step]` for an approved paper in `content/papers/` whose method, counted from 0 in its `methods` list, makes the same move. The conclusion is the paper's result that the move decides, in the paper's own terms; the step says where in that method the move works, checked against the method's derivation, not its title. A paper's subfields are those of the places `crosswalk.json` puts it on; a paper on no place still counts as a result.
 
 **Finding the key move.** Break a result into five parts: the question it answers, its assumptions, the key move, the type of conclusion, and the obstruction or witness that makes it true. Three tests pick out the key move among the steps of a proof:
 
@@ -214,7 +218,9 @@ Prerequisites and related links connect terms: to read about the Born rule you n
 2. *Minimal instance*: there is a small example where the step alone does everything, and that becomes `instance`.
 3. *Transfer*: the same step, unchanged, proves something at another place.
 
-**Admission.** A move enters only when it decides results at three places or more, in at least two subfields; `check` enforces both. Candidates below the bar go in `LOG.md` until a page brings them to it. Write uses only for places whose derivation is written out, that is places with pages or a paper's method, so that the step can be checked against the text.
+**Admission.** A move enters only when it decides results at two places or more and at least three results in all, places and papers together, spanning at least two subfields; `check` enforces all three. The two places keep every move on the map, so that a paper is always linked to places that share its step. Candidates below the bar go in `LOG.md` until a page brings them to it. Write uses only for places whose derivation is written out, that is places with pages or a paper's method, so that the step can be checked against the text.
+
+**Shown.** A place card and a place page list, under **Proved the same way**, each move with the step at that place, the other places with their conclusions, and the papers. A paper's page (`scripts/paper_news.py`) shows **Same move on the map** under the method, with the step in the paper and the places and other papers that share it.
 
 ## A5. The builder (`quantum-map/build.py`)
 
@@ -277,7 +283,7 @@ A new place goes inside its parent's territory:
 - positions match the last committed version for every place that existed before. The check compares against `git show HEAD:…`, which enforces "never moves". A moved place passes only if `LOG.md` contains the line ``Relocated `ID` from [x, y]: reason``. A place that disappears passes only if its id is kept in some place's `former_ids`. While a re-survey is uncommitted (`layout.json`'s `surveyed` date differs from the committed one and `LOG.md` contains `Re-surveyed the map on DATE`), every place may have moved.
 - neighbouring coastlines do not overlap.
 - every thread has a unique id and colour, a name, an idea and at least three stations; each station is a placed place (not a field), appears once and says how the idea appears there; no gap names a place the map now has.
-- every argument has a unique kebab-case id, a name, a move, an instance and a valid `yields`; each use is a placed place (not a field), appears once, and gives both the conclusion and the step; it has at least three places in at least two subfields.
+- every argument has a unique kebab-case id, a name, a move, an instance and a valid `yields`; each use is a placed place (not a field), appears once, and gives both the conclusion and the step; each paper use cites an approved paper once, one of its methods, the conclusion and the step; a move has at least two places, three results with its papers, and two subfields.
 
 ### Report (`report`)
 
@@ -343,7 +349,7 @@ Selecting a place opens a side panel (a bottom sheet on narrow screens) containi
 - **Prerequisites** and **Leads to** lists
 - related places and `also_in` places
 - **Threads through here**: each thread that has this place as a station, with the line saying how the idea appears here. A thread's name opens the thread (§A6 Threads).
-- **Proved the same way**: each argument with this place among its uses, with the step here and the other places it decides, each with its conclusion
+- **Proved the same way**: each argument with this place among its uses, with the step here, the other places it decides, each with its conclusion, and the papers that make the same move
 - **On this site** (resources)
 - a **Read the full page** link to the place page, if there is one
 - **Inside** (its children) and **Sources**, as disclosures
