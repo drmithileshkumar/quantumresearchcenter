@@ -1115,6 +1115,541 @@
    };
   });
  });
+ document.querySelectorAll('[data-lab="mean-refl-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+  const fmtF=(num,den)=>{
+   if(num===0)return '0';
+   const s=num<0?'-':'',an=Math.abs(num),g=gcd(an,den),p=an/g,q=den/g;
+   return q===1?`${s}${p}`:`${s}\\tfrac{${p}}{${q}}`;
+  };
+  const CASES=[
+   {den:2,nums:[1,1,1,-1]},
+   {den:2,nums:[1,1,-1,-1]},
+   {den:2,nums:[1,-1,-1,-1]},
+   {den:3,nums:[2,2,-1,0]},
+   {den:3,nums:[2,-2,1,0]},
+   {den:5,nums:[3,0,0,-4]},
+   {den:5,nums:[4,0,0,-3]}
+  ];
+  const BITS=['00','01','10','11'];
+  initMathQuiz(lab,()=>{
+   const c=pick(CASES);
+   const arr=shuffle(c.nums);
+   const idx=pick([0,1,2,3]);
+   const sum=arr.reduce((a,b)=>a+b,0);
+   // mu = sum / (4*den); 2*mu - a = (sum - 2*arr[idx]) / (2*den)
+   const rNum=sum-2*arr[idx],rDen=2*c.den;
+   const muTex=fmtF(sum,4*c.den);
+   const axTex=fmtF(arr[idx],c.den);
+   const ansTex=fmtF(rNum,rDen);
+   const correct=`\\(${ansTex}\\)`;
+   const distractors=[];
+   const addD=(n,d)=>{
+    const s=`\\(${fmtF(n,d)}\\)`;
+    if(s!==correct&&!distractors.includes(s))distractors.push(s);
+   };
+   addD(-rNum,rDen);
+   addD(sum+2*arr[idx],2*c.den);
+   addD(sum-4*arr[idx],4*c.den);
+   addD(arr[idx],c.den);
+   addD(sum,4*c.den);
+   addD(rNum+c.den,rDen);
+   const vecTex=arr.map(v=>fmtF(v,c.den)).join(',\\; ');
+   return {
+    q:`A two-qubit state has amplitudes \\((a_{00},a_{01},a_{10},a_{11}) = (${vecTex})\\). After applying the diffusion operator \\(D = 2\\ketbra{s}{s}-I\\), what is the new amplitude of \\(\\ket{${BITS[idx]}}\\)?`,
+    hint:`First compute the mean \\(\\mu = \\tfrac{1}{4}(a_{00}+a_{01}+a_{10}+a_{11}) = ${muTex}\\), then apply \\(a'_x = 2\\mu - a_x\\) with \\(a_{${BITS[idx]}} = ${axTex}\\).`,
+    correct,
+    choices:shuffle([correct,...distractors.slice(0,3)]),
+    explain:`The mean is \\(\\mu = ${muTex}\\), so \\(a'_{${BITS[idx]}} = 2(${muTex}) - (${axTex}) = ${ansTex}\\).`
+   };
+  });
+ });
+ document.querySelectorAll('[data-lab="grover-angle-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  initMathQuiz(lab,()=>{
+   const kind=pick(['angle','prob','stop']);
+   if(kind==='angle'){
+    const item=pick([
+     {N:4,M:1,deg:30,rad:'\\pi/6',sin:'1/2'},
+     {N:16,M:4,deg:30,rad:'\\pi/6',sin:'1/2'},
+     {N:8,M:4,deg:45,rad:'\\pi/4',sin:'1/\\sqrt{2}'},
+     {N:16,M:8,deg:45,rad:'\\pi/4',sin:'1/\\sqrt{2}'},
+     {N:4,M:3,deg:60,rad:'\\pi/3',sin:'\\sqrt{3}/2'},
+     {N:16,M:12,deg:60,rad:'\\pi/3',sin:'\\sqrt{3}/2'}
+    ]);
+    const correct=`\\(${item.deg}^\\circ\\;(${item.rad})\\)`;
+    const pool=['15^\\circ\\;(\\pi/12)','30^\\circ\\;(\\pi/6)','45^\\circ\\;(\\pi/4)','60^\\circ\\;(\\pi/3)','90^\\circ\\;(\\pi/2)'].map(x=>`\\(${x}\\)`).filter(x=>x!==correct);
+    return {
+     q:`In a Grover search over \\(N = ${item.N}\\) items with \\(M = ${item.M}\\) marked item${item.M>1?'s':''}, what is the initial search angle \\(\\theta\\) above \\(\\ket{B}\\)?`,
+     hint:`Use \\(\\sin\\theta = \\sqrt{M/N} = \\sqrt{${item.M}/${item.N}} = ${item.sin}\\).`,
+     correct,
+     choices:shuffle([correct,...shuffle(pool).slice(0,3)]),
+     explain:`Since \\(\\sin\\theta = \\sqrt{${item.M}/${item.N}} = ${item.sin}\\), the acute angle is \\(\\theta = ${item.deg}^\\circ = ${item.rad}\\).`
+    };
+   }
+   if(kind==='prob'){
+    const item=pick([
+     {N:4,M:1,deg:30,k:1,ang:90,p:'1',note:'hits |G⟩ exactly'},
+     {N:4,M:1,deg:30,k:2,ang:150,p:'\\tfrac{1}{4}',note:'overshoots past 90°'},
+     {N:16,M:4,deg:30,k:1,ang:90,p:'1',note:'hits |G⟩ exactly'},
+     {N:16,M:4,deg:30,k:2,ang:150,p:'\\tfrac{1}{4}',note:'overshoots past 90°'},
+     {N:8,M:4,deg:45,k:1,ang:135,p:'\\tfrac{1}{2}',note:'overshoots to 135°'},
+     {N:16,M:8,deg:45,k:2,ang:225,p:'\\tfrac{1}{2}',note:'rotates to 225°'}
+    ]);
+    const correct=`\\(${item.p}\\)`;
+    const pool=['0','\\tfrac{1}{4}','\\tfrac{1}{2}','\\tfrac{3}{4}','1'].map(x=>`\\(${x}\\)`).filter(x=>x!==correct);
+    return {
+     q:`For \\(N = ${item.N}\\) and \\(M = ${item.M}\\) (\\(\\theta = ${item.deg}^\\circ\\)), what is the success probability \\(p_{${item.k}}\\) after \\(k = ${item.k}\\) Grover iteration${item.k>1?'s':''}?`,
+     hint:`Compute the angle \\((2k+1)\\theta = ${2*item.k+1}\\times ${item.deg}^\\circ = ${item.ang}^\\circ\\), then evaluate \\(p_k = \\sin^2((2k+1)\\theta)\\).`,
+     correct,
+     choices:shuffle([correct,...shuffle(pool).slice(0,3)]),
+     explain:`After \\(k=${item.k}\\) iterations, \\((2k+1)\\theta = ${item.ang}^\\circ\\) (${item.note}), giving \\(p_{${item.k}} = \\sin^2(${item.ang}^\\circ) = ${item.p}\\).`
+    };
+   }
+   const item=pick([
+    {N:100,M:1,root:10,k:8},
+    {N:400,M:1,root:20,k:16},
+    {N:1600,M:1,root:40,k:31},
+    {N:1600,M:4,root:20,k:16},
+    {N:10000,M:1,root:100,k:79},
+    {N:10000,M:4,root:50,k:39},
+    {N:1000000,M:1,root:1000,k:785}
+   ]);
+   const correct=`\\(\\approx ${item.k}\\)`;
+   const distractors=[
+    `\\(\\approx ${item.root}\\)`,
+    `\\(\\approx ${Math.round(item.k*2)}\\)`,
+    `\\(\\approx ${Math.max(1,Math.round(item.N/(2*item.M)))}\\)`
+   ].filter(x=>x!==correct);
+   return {
+    q:`Approximately how many Grover iterations \\(k \\approx \\tfrac{\\pi}{4}\\sqrt{N/M}\\) maximize the success probability when \\(N = ${item.N.toLocaleString()}\\) and \\(M = ${item.M}\\)?`,
+    hint:`First compute \\(\\sqrt{N/M} = ${item.root}\\), then multiply by \\(\\pi/4 \\approx 0.785\\).`,
+    correct,
+    choices:shuffle([correct,...distractors.slice(0,3)]),
+    explain:`With \\(\\sqrt{N/M} = ${item.root}\\), the stopping rule gives \\(k \\approx \\tfrac{\\pi}{4}(${item.root}) \\approx ${item.k}\\).`
+   };
+  });
+ });
+ document.querySelectorAll('[data-lab="aa-cost-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  initMathQuiz(lab,()=>{
+   const kind=pick(['rounds','cost']);
+   if(kind==='rounds'){
+    const item=pick([
+     {invP:100,root:10,k:8},
+     {invP:400,root:20,k:16},
+     {invP:900,root:30,k:24},
+     {invP:1600,root:40,k:31},
+     {invP:10000,root:100,k:79}
+    ]);
+    const correct=`\\(\\approx ${item.k}\\) rounds`;
+    const distractors=[
+     `\\(\\approx ${item.invP}\\) rounds`,
+     `\\(\\approx ${item.root*2}\\) rounds`,
+     `\\(\\approx ${Math.max(1,Math.round(item.k/2))}\\) rounds`
+    ].filter(x=>x!==correct);
+    return {
+     q:`A unitary circuit \\(A\\) prepares a state with success probability \\(p = 1/${item.invP}\\). Approximately how many amplitude amplification rounds \\(k \\approx \\tfrac{\\pi}{4\\sqrt{p}}\\) bring the success probability close to \\(1\\)?`,
+     hint:`Compute \\(1/\\sqrt{p} = \\sqrt{${item.invP}} = ${item.root}\\), then multiply by \\(\\pi/4 \\approx 0.785\\).`,
+     correct,
+     choices:shuffle([correct,...distractors.slice(0,3)]),
+     explain:`Since \\(\\theta \\approx \\sqrt{p} = 1/${item.root}\\), amplitude amplification needs \\(k \\approx \\tfrac{\\pi}{4}(${item.root}) \\approx ${item.k}\\) rounds (versus \\(\\sim ${item.invP}\\) classical trials).`
+    };
+   }
+   const CA=pick([20,40,50,100]);
+   const CG=pick([10,20,30]);
+   const invP=pick([100,400,1600]);
+   const root=Math.round(Math.sqrt(invP));
+   const perRound=2*CA+CG;
+   const correct=`\\(${perRound}\\times ${root} = ${(perRound*root).toLocaleString()}\\)`;
+   const distractors=[
+    `\\(${CA+CG}\\times ${root} = ${((CA+CG)*root).toLocaleString()}\\)`,
+    `\\(${perRound}\\times ${invP} = ${(perRound*invP).toLocaleString()}\\)`,
+    `\\(${CA+2*CG}\\times ${root} = ${((CA+2*CG)*root).toLocaleString()}\\)`
+   ].filter(x=>x!==correct);
+   return {
+    q:`Suppose preparing \\(A\\) costs \\(C_A = ${CA}\\) gates, the phase oracle costs \\(C_G = ${CG}\\) gates, and \\(p = 1/${invP}\\). Using the scaling \\((2C_A + C_G)/\\sqrt{p}\\), what is the characteristic total gate cost?`,
+    hint:`Each round runs \\(A\\), \\(A^\\dagger\\), and \\(O_G\\) (cost \\(2C_A + C_G = ${perRound}\\)), and \\(1/\\sqrt{p} = ${root}\\).`,
+    correct,
+    choices:shuffle([correct,...distractors.slice(0,3)]),
+    explain:`Each round costs \\(2C_A + C_G = 2(${CA}) + ${CG} = ${perRound}\\), and multiplying by \\(1/\\sqrt{p} = ${root}\\) gives \\(${(perRound*root).toLocaleString()}\\).`
+   };
+  });
+ });
+ document.querySelectorAll('[data-lab="amp-anim-4"]').forEach(lab=>{
+  const BITS=['00','01','10','11'],NS='http://www.w3.org/2000/svg';
+  const sel=lab.querySelector('[data-mark]'),playBtn=lab.querySelector('[data-play]'),stepBtn=lab.querySelector('[data-step]'),resetBtn=lab.querySelector('[data-reset]');
+  const box=lab.querySelector('[data-bars]'),lbl=lab.querySelector('[data-stage-lbl]'),st=lab.querySelector('[data-status]');
+  const STAGES=[
+   {name:'Stage 0 · Uniform |s⟩',amps:w=>BITS.map(()=>0.5),mu:0.5,msg:w=>`All four amplitudes start at +1/2 (mean μ = +1/2). Probability of ${w}: 25%.`},
+   {name:'Stage 1 · Phase mark O_f',amps:w=>BITS.map(b=>b===w?-0.5:0.5),mu:0.25,msg:w=>`O_f flips |${w}⟩ to −1/2, pulling the mean down to μ = +1/4. Probability is still 25%.`},
+   {name:'Stage 2 · Reflect about μ (D)',amps:w=>BITS.map(b=>b===w?1.0:0),mu:0.25,msg:w=>`Reflecting across μ = +1/4 sends unmarked states to 0 and boosts |${w}⟩ to +1 (100% success!).`},
+   {name:'Stage 3 · 2nd O_f (overshoot)',amps:w=>BITS.map(b=>b===w?-1.0:0),mu:-0.25,msg:w=>`Applying another O_f flips |${w}⟩ to −1 (mean μ = −1/4).`},
+   {name:'Stage 4 · 2nd D (overshoot)',amps:w=>BITS.map(b=>b===w?0.5:-0.5),mu:-0.25,msg:w=>`Reflecting across μ = −1/4 overshoots: |${w}⟩ drops back to +1/2 (25% success).`}
+  ];
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 560 225');
+  svg.setAttribute('width','520');
+  svg.setAttribute('height','209');
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Animated amplitude bars for four-item Grover search');
+  svg.classList.add('anim-svg');
+  const mk=(tag,attrs,txt)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt!=null)n.textContent=txt;svg.append(n);return n;};
+  const zeroY=116,scale=86;
+  mk('line',{x1:65,x2:505,y1:zeroY-scale,y2:zeroY-scale,stroke:'#e4ece9','stroke-dasharray':'3 3'});
+  mk('line',{x1:65,x2:505,y1:zeroY+scale,y2:zeroY+scale,stroke:'#e4ece9','stroke-dasharray':'3 3'});
+  mk('line',{x1:65,x2:505,y1:zeroY,y2:zeroY,stroke:'#8daba1','stroke-width':'1.6'});
+  mk('text',{x:56,y:zeroY-scale+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'+1');
+  mk('text',{x:56,y:zeroY+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'0');
+  mk('text',{x:56,y:zeroY+scale+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'−1');
+  const bars=[],vals=[],xlbls=[];
+  BITS.forEach((b,i)=>{
+   const cx=125+i*105;
+   bars.push(mk('rect',{x:cx-28,y:zeroY-43,width:56,height:43,rx:4,fill:'#5d94b8',class:'anim-bar'}));
+   vals.push(mk('text',{x:cx,y:zeroY-50,'text-anchor':'middle','font-size':'12.5','font-weight':'600',fill:'#246593',class:'anim-lbl'},'+1/2'));
+   xlbls.push(mk('text',{x:cx,y:215,'text-anchor':'middle','font-size':'12.5','font-weight':'600',fill:'#30424a'},`|${b}⟩`));
+  });
+  const muLine=mk('line',{x1:65,x2:505,y1:zeroY-43,y2:zeroY-43,stroke:'#377e80','stroke-width':'2','stroke-dasharray':'6 4',class:'anim-mean'});
+  const muTxt=mk('text',{x:512,y:zeroY-39,'text-anchor':'start','font-size':'12','font-weight':'700',fill:'#377e80',class:'anim-lbl'},'μ = +1/2');
+  box.replaceChildren(svg);
+  const fmtA=v=>v===0?'0':v===1?'+1':v===-1?'−1':v===0.5?'+1/2':v===-0.5?'−1/2':v===0.25?'+1/4':'−1/4';
+  let idx=0,timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;if(playBtn)playBtn.textContent='Play';}};
+  const render=()=>{
+   const w=sel?.value||'11',s=STAGES[idx],amps=s.amps(w);
+   lbl.textContent=s.name;
+   st.textContent=s.msg(w);
+   amps.forEach((a,i)=>{
+    const h=Math.abs(a)*scale,y=a>=0?zeroY-h:zeroY;
+    bars[i].setAttribute('y',y.toFixed(1));
+    bars[i].setAttribute('height',Math.max(2,h).toFixed(1));
+    const isW=BITS[i]===w;
+    bars[i].setAttribute('fill',isW?(a<0?'#d98c5f':'#377e80'):(a===0?'#cbd7dc':'#5d94b8'));
+    vals[i].textContent=fmtA(a);
+    vals[i].setAttribute('y',(a>=0?y-8:y+h+14).toFixed(1));
+    vals[i].setAttribute('fill',isW?(a<0?'#b27142':'#20515a'):'#5b707a');
+    xlbls[i].setAttribute('fill',isW?'#20515a':'#5b707a');
+   });
+   const my=zeroY-s.mu*scale;
+   muLine.setAttribute('y1',my.toFixed(1));
+   muLine.setAttribute('y2',my.toFixed(1));
+   muTxt.setAttribute('y',(my+4).toFixed(1));
+   muTxt.textContent=`μ = ${fmtA(s.mu)}`;
+  };
+  stepBtn?.addEventListener('click',()=>{stop();idx=(idx+1)%STAGES.length;render();});
+  resetBtn?.addEventListener('click',()=>{stop();idx=0;render();});
+  sel?.addEventListener('change',()=>{stop();idx=0;render();});
+  playBtn?.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   playBtn.textContent='Pause';
+   timer=setInterval(()=>{idx=(idx+1)%STAGES.length;render();if(idx===STAGES.length-1)stop();},1200);
+  });
+  render();
+ });
+ document.querySelectorAll('[data-lab="grover-osc-anim"]').forEach(lab=>{
+  const NS='http://www.w3.org/2000/svg';
+  const sel=lab.querySelector('[data-size]'),playBtn=lab.querySelector('[data-play]'),stepBtn=lab.querySelector('[data-step]'),resetBtn=lab.querySelector('[data-reset]');
+  const box=lab.querySelector('[data-osc-svg]'),badge=lab.querySelector('[data-osc-badge]'),st=lab.querySelector('[data-status]');
+  let N=16,k=0,timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;if(playBtn)playBtn.textContent='Play';}};
+  const render=()=>{
+   const theta=Math.asin(1/Math.sqrt(N));
+   const kOpt=Math.floor(Math.PI/(4*theta));
+   const maxK=N===4?5:N===16?10:18;
+   const ang=(2*k+1)*theta;
+   const pk=Math.sin(ang)**2;
+   const over=ang>Math.PI/2+theta;
+   const nearPeak=k===kOpt;
+   badge.textContent=`k = ${k} · p = ${(pk*100).toFixed(1)}%`+(nearPeak?' (optimal stop)':over?' (overshoot)':'');
+   st.textContent=nearPeak?`Optimal stopping rule k = ⌊π/(4θ)⌋ = ${kOpt}: angle ${(ang*180/Math.PI).toFixed(1)}°, success probability ${(pk*100).toFixed(1)}%.`:over?`Overshooting past 90° (angle ${(ang*180/Math.PI).toFixed(1)}°): success probability dropped to ${(pk*100).toFixed(1)}%.`:`Angle (2k+1)θ = ${(ang*180/Math.PI).toFixed(1)}° (step size 2θ = ${(2*theta*180/Math.PI).toFixed(1)}°).`;
+   const svg=document.createElementNS(NS,'svg');
+   svg.setAttribute('viewBox','0 0 700 220');
+   svg.setAttribute('role','img');
+   svg.setAttribute('aria-label','Animated Grover rotation and success probability oscillation');
+   const mk=(tag,attrs,txt)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k2,v])=>n.setAttribute(k2,v));if(txt!=null)n.textContent=txt;svg.append(n);return n;};
+   const cx=165,cy=182,R=116;
+   mk('text',{x:165,y:20,'text-anchor':'middle','font-size':'12.5','font-weight':'700',fill:'#246593'},'1. State vector in |B⟩–|G⟩ plane');
+   mk('path',{d:`M${cx-R} ${cy} A${R} ${R} 0 0 1 ${cx+R} ${cy}`,fill:'none',stroke:'#c4d1dc','stroke-dasharray':'4 3','stroke-width':'1.4'});
+   mk('line',{x1:cx,x2:cx,y1:cy+8,y2:cy-R-14,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('line',{x1:cx-R-14,x2:cx+R+14,y1:cy,y2:cy,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('text',{x:cx,y:cy-R-20,'text-anchor':'middle','font-size':'12','font-weight':'700',fill:'#377e80'},'|G⟩');
+   mk('text',{x:cx+R+18,y:cy+4,'text-anchor':'start','font-size':'12',fill:'#5b707a'},'|B⟩');
+   mk('text',{x:cx-R-18,y:cy+4,'text-anchor':'end','font-size':'12',fill:'#5b707a'},'−|B⟩');
+   for(let j=0;j<=k;j++){
+    const a=(2*j+1)*theta,px=cx+R*Math.cos(a),py=cy-R*Math.sin(a);
+    if(j<k)mk('circle',{cx:px.toFixed(1),cy:py.toFixed(1),r:'2.8',fill:'#9ab0b8'});
+   }
+   const vx=cx+R*Math.cos(ang),vy=cy-R*Math.sin(ang);
+   const col=nearPeak?'#377e80':over?'#b27142':'#246593';
+   mk('line',{x1:cx,y1:cy,x2:vx.toFixed(1),y2:vy.toFixed(1),stroke:col,'stroke-width':'2.8'});
+   mk('circle',{cx:vx.toFixed(1),cy:vy.toFixed(1),r:'5',fill:col});
+   mk('line',{x1:346,x2:346,y1:14,y2:206,stroke:'#d8e2e7','stroke-width':'1.2'});
+   mk('text',{x:525,y:20,'text-anchor':'middle','font-size':'12.5','font-weight':'700',fill:'#246593'},'2. Success probability p_k = sin²((2k+1)θ)');
+   const x0=386,x1=676,y0=182,y1=48;
+   mk('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('line',{x1:x0,x2:x0,y1:y0,y2:y1,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('text',{x:x0-8,y:y1+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'1');
+   mk('text',{x:x0-8,y:y0+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'0');
+   mk('text',{x:x1,y:y0+16,'text-anchor':'end','font-size':'11',fill:'#5b707a'},`k (0..${maxK})`);
+   const pts=[];
+   for(let i=0;i<=120;i++){
+    const kv=maxK*i/120,pv=Math.sin((2*kv+1)*theta)**2;
+    pts.push(`${(x0+(x1-x0)*kv/maxK).toFixed(1)},${(y0-(y0-y1)*pv).toFixed(1)}`);
+   }
+   mk('polyline',{points:pts.join(' '),fill:'none',stroke:'#246593','stroke-width':'2'});
+   const optX=x0+(x1-x0)*kOpt/maxK;
+   mk('line',{x1:optX.toFixed(1),x2:optX.toFixed(1),y1:y1,y2:y0,stroke:'#377e80','stroke-dasharray':'4 3','stroke-width':'1.4'});
+   mk('text',{x:optX.toFixed(1),y:y0+16,'text-anchor':'middle','font-size':'10.5','font-weight':'700',fill:'#377e80'},`k*=${kOpt}`);
+   const kx=x0+(x1-x0)*k/maxK,ky=y0-(y0-y1)*pk;
+   mk('circle',{cx:kx.toFixed(1),cy:ky.toFixed(1),r:'5.5',fill:col});
+   box.replaceChildren(svg);
+  };
+  stepBtn?.addEventListener('click',()=>{stop();const maxK=N===4?5:N===16?10:18;k=(k+1)%(maxK+1);render();});
+  resetBtn?.addEventListener('click',()=>{stop();k=0;render();});
+  sel?.addEventListener('change',()=>{stop();N=Number(sel.value);k=0;render();});
+  playBtn?.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   playBtn.textContent='Pause';
+   const maxK=N===4?5:N===16?10:18;
+   timer=setInterval(()=>{k=(k+1)%(maxK+1);render();},650);
+  });
+  render();
+ });
+ document.querySelectorAll('[data-lab="unknown-m-anim"]').forEach(lab=>{
+  const NS='http://www.w3.org/2000/svg';
+  const sel=lab.querySelector('[data-hidden-m]'),playBtn=lab.querySelector('[data-play]'),rndBtn=lab.querySelector('[data-round]'),resetBtn=lab.querySelector('[data-reset]');
+  const box=lab.querySelector('[data-um-svg]'),badge=lab.querySelector('[data-um-badge]'),st=lab.querySelector('[data-status]');
+  const N=256,maxK=18;
+  let M=1,m=1,round=0,queries=0,lastK=null,found=false,halted=false,timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;if(playBtn)playBtn.textContent='Play';}};
+  const render=()=>{
+   const theta=M>0?Math.asin(Math.sqrt(M/N)):0;
+   badge.textContent=`Round ${round} · Window [0, ${Math.ceil(m)}) · Queries: ${queries}`;
+   const svg=document.createElementNS(NS,'svg');
+   svg.setAttribute('viewBox','0 0 680 185');
+   svg.setAttribute('role','img');
+   svg.setAttribute('aria-label','Animated exponential schedule for unknown M Grover search');
+   const mk=(tag,attrs,txt)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k2,v])=>n.setAttribute(k2,v));if(txt!=null)n.textContent=txt;svg.append(n);return n;};
+   const x0=54,x1=645,y0=148,y1=28;
+   const winW=(x1-x0)*Math.min(Math.ceil(m),maxK)/maxK;
+   mk('rect',{x:x0,y:y1,width:Math.max(8,winW).toFixed(1),height:y0-y1,fill:'#edf7f6',stroke:'#9ecac5','stroke-width':'1.2'});
+   mk('line',{x1:x0,x2:x1,y1:y0,y2:y0,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('line',{x1:x0,x2:x0,y1:y0,y2:y1,stroke:'#8daba1','stroke-width':'1.5'});
+   mk('text',{x:x0-8,y:y1+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'1');
+   mk('text',{x:x0-8,y:y0+4,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'0');
+   mk('text',{x:x1,y:y0+18,'text-anchor':'end','font-size':'11',fill:'#5b707a'},'Iteration count k (0..18)');
+   mk('text',{x:(x0+Math.max(8,winW)/2).toFixed(1),y:y1-8,'text-anchor':'middle','font-size':'11','font-weight':'700',fill:'#20515a'},`Window [0, ${Math.ceil(m)})`);
+   const pts=[];
+   for(let i=0;i<=120;i++){
+    const kv=maxK*i/120,pv=M>0?Math.sin((2*kv+1)*theta)**2:0;
+    pts.push(`${(x0+(x1-x0)*kv/maxK).toFixed(1)},${(y0-(y0-y1)*pv).toFixed(1)}`);
+   }
+   mk('polyline',{points:pts.join(' '),fill:'none',stroke:M>0?'#246593':'#9ab0b8','stroke-width':'2'});
+   if(lastK!=null){
+    const pv=M>0?Math.sin((2*lastK+1)*theta)**2:0;
+    const lx=x0+(x1-x0)*Math.min(lastK,maxK)/maxK,ly=y0-(y0-y1)*pv;
+    const col=found?'#2b8a3e':'#b27142';
+    mk('line',{x1:lx.toFixed(1),x2:lx.toFixed(1),y1:y0,y2:ly.toFixed(1),stroke:col,'stroke-width':'2','stroke-dasharray':'3 2'});
+    mk('circle',{cx:lx.toFixed(1),cy:ly.toFixed(1),r:'5.5',fill:col});
+    mk('text',{x:lx.toFixed(1),y:Math.max(y1+14,ly-10).toFixed(1),'text-anchor':'middle','font-size':'11','font-weight':'700',fill:col},found?`k=${lastK} ✓`:`k=${lastK} ✗`);
+   }
+   box.replaceChildren(svg);
+  };
+  const doRound=()=>{
+   if(found||halted){stop();return;}
+   round++;
+   const cap=Math.ceil(m);
+   lastK=Math.floor(Math.random()*cap);
+   queries+=lastK+1;
+   const theta=M>0?Math.asin(Math.sqrt(M/N)):0;
+   const pk=M>0?Math.sin((2*lastK+1)*theta)**2:0;
+   if(Math.random()<pk){
+    found=true;stop();
+    st.textContent=`Round ${round}: sampled k = ${lastK} (p = ${(pk*100).toFixed(1)}%) → Verified f(x) = 1! Found in ${queries} total queries (√(N/M) = ${Math.round(Math.sqrt(N/M))}).`;
+   }else if(M===0&&queries>=40){
+    halted=true;stop();
+    st.textContent=`Budget reached (${queries} queries > 2√N) with no verified mark → halt and report M = 0 (no solution).`;
+   }else{
+    st.textContent=`Round ${round}: sampled k = ${lastK} (p = ${(pk*100).toFixed(1)}%) → f(x) = 0 (unmarked). Expanding window m ← ${Math.min(1.3*m,16).toFixed(1)}.`;
+    m=Math.min(1.3*m,16);
+   }
+   render();
+  };
+  const reset=()=>{stop();M=Number(sel?.value??1);m=1;round=0;queries=0;lastK=null;found=false;halted=false;st.textContent='Watch the shaded window [0, m) expand exponentially until a random k passes verification.';render();};
+  rndBtn?.addEventListener('click',()=>{stop();doRound();});
+  resetBtn?.addEventListener('click',reset);
+  sel?.addEventListener('change',reset);
+  playBtn?.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   if(found||halted)reset();
+   playBtn.textContent='Pause';
+   timer=setInterval(doRound,850);
+  });
+  reset();
+ });
+ document.querySelectorAll('[data-lab="asymp-growth-anim"]').forEach(lab=>{
+  const NS='http://www.w3.org/2000/svg';
+  const playBtn=lab.querySelector('[data-play]'),stepBtn=lab.querySelector('[data-step]'),resetBtn=lab.querySelector('[data-reset]');
+  const box=lab.querySelector('[data-ag-svg]'),badge=lab.querySelector('[data-ag-badge]'),st=lab.querySelector('[data-status]');
+  const CURVES=[
+   {name:'20n (large constant)',fn:n=>20*n,col:'#377e80'},
+   {name:'n² (polynomial)',fn:n=>n*n,col:'#246593'},
+   {name:'2^(n/2) (Grover)',fn:n=>Math.pow(2,n/2),col:'#d98c5f'},
+   {name:'2ⁿ (exponential)',fn:n=>Math.pow(2,n),col:'#b27142'}
+  ];
+  let curN=1,timer=null;
+  const maxN=16;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;if(playBtn)playBtn.textContent='Play';}};
+  const render=()=>{
+   const maxVal=Math.max(100,Math.pow(2,curN));
+   badge.textContent=`n = ${curN} · 2ⁿ = ${Math.pow(2,curN).toLocaleString()} · n² = ${curN*curN}`;
+   st.textContent=curN<6?`At small n = ${curN}, 20n (${20*curN}) is still larger than both n² (${curN*curN}) and 2ⁿ (${Math.pow(2,curN)}).`:curN<10?`Past the crossover (n = ${curN}), 2ⁿ (${Math.pow(2,curN)}) has overtaken n² (${curN*curN}), while 20n (${20*curN}) still leads n².`:`At n = ${curN}, exponential 2ⁿ (${Math.pow(2,curN).toLocaleString()}) dwarfs 2^(n/2) (${Math.round(Math.pow(2,curN/2))}), n² (${curN*curN}), and 20n (${20*curN}).`;
+   const svg=document.createElementNS(NS,'svg');
+   svg.setAttribute('viewBox','0 0 680 190');
+   svg.setAttribute('role','img');
+   svg.setAttribute('aria-label','Animated bar comparison of asymptotic growth rates');
+   const mk=(tag,attrs,txt)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt!=null)n.textContent=txt;svg.append(n);return n;};
+   const x0=165,x1=590;
+   CURVES.forEach((c,i)=>{
+    const y=26+i*40,v=c.fn(curN);
+    const w=Math.max(4,(x1-x0)*Math.log10(1+v)/Math.log10(1+maxVal));
+    mk('text',{x:x0-10,y:y+17,'text-anchor':'end','font-size':'12','font-weight':'600',fill:c.col},c.name);
+    mk('rect',{x:x0,y:y,width:(x1-x0),height:24,rx:4,fill:'#f2f6f5'});
+    mk('rect',{x:x0,y:y,width:w.toFixed(1),height:24,rx:4,fill:c.col});
+    mk('text',{x:(x0+w+8).toFixed(1),y:y+16,'text-anchor':'start','font-size':'11.5','font-weight':'600',fill:'#30424a'},Math.round(v).toLocaleString());
+   });
+   mk('text',{x:375,y:184,'text-anchor':'middle','font-size':'11',fill:'#5b707a'},'Bar lengths shown on a logarithmic scale (log₁₀) so all four regimes stay visible together');
+   box.replaceChildren(svg);
+  };
+  stepBtn?.addEventListener('click',()=>{stop();curN=curN<maxN?curN+1:1;render();});
+  resetBtn?.addEventListener('click',()=>{stop();curN=1;render();});
+  playBtn?.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   if(curN>=maxN)curN=1;
+   playBtn.textContent='Pause';
+   timer=setInterval(()=>{curN++;render();if(curN>=maxN)stop();},600);
+  });
+  render();
+ });
+ document.querySelectorAll('[data-lab="hybrid-anim"]').forEach(lab=>{
+  const NS='http://www.w3.org/2000/svg';
+  const sel=lab.querySelector('[data-size]'),playBtn=lab.querySelector('[data-play]'),stepBtn=lab.querySelector('[data-step]'),resetBtn=lab.querySelector('[data-reset]');
+  const box=lab.querySelector('[data-hyb-svg]'),badge=lab.querySelector('[data-hyb-badge]'),st=lab.querySelector('[data-status]');
+  let N=64,t=0,timer=null;
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;if(playBtn)playBtn.textContent='Play';}};
+  const render=()=>{
+   const rootN=Math.sqrt(N),reqDist=(2/3-1/N)/2,avgMax=Math.min(1,2*t/rootN),needT=Math.ceil((2*N/3-1)/(4*rootN));
+   const reached=avgMax>=reqDist;
+   badge.textContent=`t = ${t} queries · Avg distance ≤ ${(avgMax).toFixed(2)} (need ≥ ${reqDist.toFixed(2)})`;
+   st.textContent=reached?`At t = ${t} queries (BBBV threshold ≥ ${needT}), the average distance budget 2t/√N = ${avgMax.toFixed(2)} finally exceeds the distinguishability threshold ${reqDist.toFixed(2)}!`:`After t = ${t} queries on N = ${N}, Cauchy–Schwarz limits average distance to 2t/√N = ${avgMax.toFixed(2)} < ${reqDist.toFixed(2)} — no algorithm can yet identify a random marked item with probability ≥ 2/3.`;
+   const svg=document.createElementNS(NS,'svg');
+   svg.setAttribute('viewBox','0 0 680 180');
+   svg.setAttribute('role','img');
+   svg.setAttribute('aria-label','Animated BBBV hybrid distance budget vs distinguishability threshold');
+   const mk=(tag,attrs,txt)=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt!=null)n.textContent=txt;svg.append(n);return n;};
+   const x0=60,x1=630,yBar=62,barH=34;
+   mk('text',{x:x0,y:26,'font-size':'12.5','font-weight':'700',fill:'#246593'},`Average state separation budget: (1/N) Σ g_w ≤ 2t/√N  (N = ${N}, √N = ${rootN})`);
+   mk('rect',{x:x0,y:yBar,width:x1-x0,height:barH,rx:6,fill:'#f2f6f5',stroke:'#d5e0da'});
+   const fillW=(x1-x0)*Math.min(1,avgMax/0.6);
+   mk('rect',{x:x0,y:yBar,width:Math.max(4,fillW).toFixed(1),height:barH,rx:6,fill:reached?'#377e80':'#5d94b8'});
+   const thrX=x0+(x1-x0)*(reqDist/0.6);
+   mk('line',{x1:thrX.toFixed(1),x2:thrX.toFixed(1),y1:yBar-14,y2:yBar+barH+18,stroke:'#b27142','stroke-width':'2.2','stroke-dasharray':'5 3'});
+   mk('text',{x:thrX.toFixed(1),y:yBar+barH+34,'text-anchor':'middle','font-size':'11.5','font-weight':'700',fill:'#b27142'},`Required separation ≥ ${reqDist.toFixed(2)} (for p ≥ 2/3)`);
+   mk('text',{x:(x0+Math.max(4,fillW)+8).toFixed(1),y:yBar+22,'text-anchor':'start','font-size':'12','font-weight':'700',fill:reached?'#20515a':'#246593'},avgMax.toFixed(2));
+   mk('text',{x:345,y:162,'text-anchor':'middle','font-size':'11.5',fill:'#5b707a'},`Per query: at most +2/√N = +${(2/rootN).toFixed(3)} · Minimum queries by BBBV: T ≥ ${needT}`);
+   box.replaceChildren(svg);
+  };
+  const maxT=()=>Math.ceil(Math.sqrt(N)/2)+2;
+  stepBtn?.addEventListener('click',()=>{stop();t=(t+1)%(maxT()+1);render();});
+  resetBtn?.addEventListener('click',()=>{stop();t=0;render();});
+  sel?.addEventListener('change',()=>{stop();N=Number(sel.value);t=0;render();});
+  playBtn?.addEventListener('click',()=>{
+   if(timer){stop();return;}
+   if(t>=maxT())t=0;
+   playBtn.textContent='Pause';
+   timer=setInterval(()=>{t++;render();if(t>=maxT())stop();},650);
+  });
+  render();
+ });
+ document.querySelectorAll('[data-lab="asymp-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  const CASES=[
+   {expr:'4n^3 + 9n^2 + 12',ans:'\\Theta(n^3)',wrongs:['\\Theta(n^2)','\\Theta(n^4)','\\Theta(2^n)'],hint:'Keep only the highest-power term and drop its constant factor.'},
+   {expr:'50n\\log_2 n + 1000n',ans:'\\Theta(n\\log n)',wrongs:['\\Theta(n)','\\Theta(n^2)','\\Theta(\\log n)'],hint:'n log n grows faster than linear n, regardless of the constant 1000.'},
+   {expr:'3\\cdot 2^{n/2} + 50n^4',ans:'\\Theta(2^{n/2})',wrongs:['\\Theta(n^4)','\\Theta(2^n)','\\Theta(n^4 2^{n/2})'],hint:'Any exponential 2^{εn} with ε > 0 eventually dominates every polynomial n^k.'},
+   {expr:'7n^2 + 3\\sqrt{n} + 1',ans:'\\Theta(n^2)',wrongs:['\\Theta(\\sqrt{n})','\\Theta(n)','\\Theta(n^3)'],hint:'The dominant term as n → ∞ is 7n².'},
+   {expr:'\\tfrac{\\pi}{4}\\sqrt{N} + 20\\log_2 N',ans:'\\Theta(\\sqrt{N})',wrongs:['\\Theta(\\log N)','\\Theta(N)','\\Theta(N\\log N)'],hint:'√N dominates log₂ N as N grows.'}
+  ];
+  initMathQuiz(lab,()=>{
+   const c=pick(CASES),correct=`\\(${c.ans}\\)`;
+   return {
+    q:`Which tight asymptotic bound characterizes \\(T(n) = ${c.expr}\\)?`,
+    hint:c.hint,
+    correct,
+    choices:shuffle([correct,...c.wrongs.map(w=>`\\(${w}\\)`)]),
+    explain:`Dropping lower-order terms and constant factors leaves \\(${c.ans}\\).`
+   };
+  });
+ });
+ document.querySelectorAll('[data-lab="class-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  const QS=[
+   {q:'Which chain of complexity-class inclusions is unconditionally proved?',correct:'\\(\\mathrm{P} \\subseteq \\mathrm{BPP} \\subseteq \\mathrm{BQP} \\subseteq \\mathrm{PSPACE}\\)',wrongs:['\\(\\mathrm{P} \\subseteq \\mathrm{NP} \\subseteq \\mathrm{BQP} \\subseteq \\mathrm{PSPACE}\\)','\\(\\mathrm{BQP} \\subseteq \\mathrm{BPP} \\subseteq \\mathrm{NP}\\)','\\(\\mathrm{P} \\subsetneq \\mathrm{BQP} \\subsetneq \\mathrm{PSPACE}\\)'],hint:'Reversible simulation puts BPP inside BQP, and Feynman path summation puts BQP inside PSPACE; NP ⊆ BQP is not known.',explain:'Reversible simulation gives P ⊆ BPP ⊆ BQP, and polynomial-space path summation gives BQP ⊆ PSPACE.'},
+   {q:'What does the complexity class \\(\\mathrm{NP}\\) stand for?',correct:'Decision problems whose yes-instances have polynomial-time verifiable certificates',wrongs:['Problems that require non-polynomial time to solve','Problems that cannot be solved by any quantum computer','Problems with no classical randomized algorithm'],hint:'Think of checking a factor d of N in O(n²) steps.',explain:'NP stands for nondeterministic polynomial time—equivalently, decision problems with polynomial-time verifiable certificates.'},
+   {q:'Why does Shor’s \\(O(n^3)\\) factoring algorithm NOT unconditionally prove \\(\\mathrm{BPP} \\neq \\mathrm{BQP}\\)?',correct:'No super-polynomial classical lower bound for factoring has been proved',wrongs:['Shor’s algorithm only works for unstructured search','Factoring is not a decision problem in NP','BQP is known to equal P'],hint:'An exponential speedup over known classical algorithms is not yet a lower bound on all classical algorithms.',explain:'Factoring is in BQP, but proving BPP ≠ BQP requires ruling out all polynomial-time classical algorithms for factoring.'},
+   {q:'If a problem in \\(\\mathrm{BQP}\\) is solved with probability \\(2/3\\) per run, how is its error reduced to \\(\\le 10^{-9}\\)?',correct:'Repeat independently \\(O(\\log(1/\\epsilon))\\) times and take the majority vote',wrongs:['Run a single Grover iteration on the output','Clone the output state many times before measuring','It is impossible to reduce bounded error below 1/3'],hint:'Independent trials and majority voting shrink error exponentially in the number of runs.',explain:'Majority voting over k independent runs drives the failure probability down exponentially in k.'}
+  ];
+  initMathQuiz(lab,()=>{
+   const c=pick(QS);
+   return {q:c.q,hint:c.hint,correct:c.correct,choices:shuffle([c.correct,...c.wrongs]),explain:c.explain};
+  });
+ });
+ document.querySelectorAll('[data-lab="bound-quiz"]').forEach(lab=>{
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  const shuffle=arr=>{const c=[...arr];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+  initMathQuiz(lab,()=>{
+   const kind=pick(['poly','bbbv','concept']);
+   if(kind==='poly'){
+    const deg=pick([12,20,32,50,100]);
+    const ans=deg/2;
+    const correct=`\\(T \\ge ${ans}\\)`;
+    return {
+     q:`Suppose a Boolean function \\(F\\) has approximate degree \\(\\widetilde{\\deg}(F) = ${deg}\\). What quantum query lower bound follows immediately from the polynomial method?`,
+     hint:'A T-query quantum algorithm has an acceptance polynomial of degree at most 2T, so T ≥ deg̃(F)/2.',
+     correct,
+     choices:shuffle([correct,`\\(T \\ge ${deg}\\)`,`\\(T \\ge ${deg*2}\\)`,`\\(T \\ge ${Math.round(Math.sqrt(deg))}\\)`]),
+     explain:`Since \\(2T \\ge \\widetilde{\\deg}(F) = ${deg}\\), every bounded-error quantum algorithm needs \\(T \\ge ${ans}\\) queries.`
+    };
+   }
+   if(kind==='bbbv'){
+    const N=pick([64,256,1024,4096]);
+    const r=Math.round(Math.sqrt(N));
+    const ans=Math.ceil((2*N/3-1)/(4*r));
+    const correct=`\\(T \\ge ${ans}\\)`;
+    return {
+     q:`For unstructured search over \\(N = ${N}\\) items (\\(\\sqrt{N} = ${r}\\)), what explicit minimum query count does the BBBV inequality \\(T \\ge (\\tfrac{2}{3}N - 1)/(4\\sqrt{N})\\) require?`,
+     hint:`Plug N = ${N} and √N = ${r} into (2N/3 − 1) / (4√N) and round up to an integer.`,
+     correct,
+     choices:shuffle([correct,`\\(T \\ge ${r}\\)`,`\\(T \\ge ${Math.max(1,Math.floor(ans/2))}\\)`,`\\(T \\ge ${Math.round(Math.log2(N))}\\)`]),
+     explain:`Evaluating \\((2\\cdot ${N}/3 - 1)/(4\\cdot ${r})\\) and rounding up gives \\(T \\ge ${ans}\\).`
+    };
+   }
+   const correct='Every valid algorithm in the model requires at least that many steps';
+   return {
+    q:'What does proving a query lower bound \\(\\Omega(\\sqrt{N})\\) establish?',
+    hint:'Compare an upper bound (one algorithm) against a lower bound (all possible algorithms).',
+    correct,
+    choices:shuffle([correct,'One specific algorithm takes √N steps','No faster classical algorithm has been discovered yet','The problem is uncomputable on a Turing machine']),
+    explain:'A lower bound is a universal guarantee over all valid algorithms in the query model, ruling out any o(√N)-query quantum search.'
+   };
+  });
+ });
  document.querySelectorAll('[data-lab="twolevel-decomp-demo"]').forEach(lab=>{
   const BITS=['000','001','010','011','100','101','110','111'];
   const NS='http://www.w3.org/2000/svg';
