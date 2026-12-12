@@ -151,11 +151,13 @@ class Grid:
 # Data -----------------------------------------------------------------------------------------------------------
 
 class Map:
-    def __init__(self, world, files, layout=None, threads=None):
+    def __init__(self, world, files, layout=None, threads=None, arguments=None):
         """world: list of continents; files: {continent id: list of places}; layout: the onion survey's
         parameters (layout.json), or None for the plain placement score; threads: the deep ideas that run through
-        many places (threads.json, §A4 Threads)."""
+        many places (threads.json, §A4 Threads); arguments: the proof moves that decide results in several places
+        (arguments.json, §A4 Arguments)."""
         self.world, self.files, self.layout, self.threads = world, files, layout, threads or []
+        self.arguments = arguments or []
         self.places, self.home, self.duplicates = {}, {}, []
         for home, entries in [('world', world)] + sorted(files.items()):
             for place in entries:
@@ -227,9 +229,10 @@ class Map:
 def load(data=DATA):
     world = json.loads((data / 'world.json').read_text())
     files = {path.stem: json.loads(path.read_text()) for path in sorted((data / 'places').glob('*.json'))}
-    layout, threads = data / 'layout.json', data / 'threads.json'
+    layout, threads, arguments = data / 'layout.json', data / 'threads.json', data / 'arguments.json'
     return Map(world, files, json.loads(layout.read_text()) if layout.is_file() else None,
-               json.loads(threads.read_text()) if threads.is_file() else None)
+               json.loads(threads.read_text()) if threads.is_file() else None,
+               json.loads(arguments.read_text()) if arguments.is_file() else None)
 
 
 def dump(entries):
@@ -729,6 +732,7 @@ def check(m, baseline=None, relocated=(), root=None, require_pos=True):
         return errors
     errors += graph_errors(m)
     errors += thread_errors(m)
+    errors += argument_errors(m)
     errors += geometry_errors(m)
     errors += page_errors(m, root)
     if baseline:
@@ -1494,6 +1498,59 @@ def thread_errors(m):
     return errors
 
 
+ARGUMENT_YIELDS = ('impossibility', 'uniqueness', 'bound', 'existence', 'construction', 'equivalence')
+
+
+def argument_errors(m):
+    """An argument is one proof move that decides a result in at least three places, in at least two subfields;
+    each use names the place, the conclusion reached there, and the step where the move does the work."""
+    errors = []
+    ids = Counter(a.get('id') for a in m.arguments)
+    for a in m.arguments:
+        aid = a.get('id')
+        where = f'argument {aid}:'
+        if not isinstance(aid, str) or not ID.match(aid):
+            errors.append(f'{where} id must be kebab-case')
+        if ids[aid] > 1:
+            errors.append(f'{where} id is used twice')
+        for key in ('name', 'move', 'instance'):
+            if not isinstance(a.get(key), str) or not a[key].strip():
+                errors.append(f'{where} needs a {key}')
+        if a.get('yields') not in ARGUMENT_YIELDS:
+            errors.append(f'{where} yields must be one of {", ".join(ARGUMENT_YIELDS)}')
+        uses, seen = a.get('uses', []), set()
+        for use in uses:
+            if not (isinstance(use, list) and len(use) == 3 and all(isinstance(x, str) for x in use)):
+                errors.append(f'{where} each use is [place id, conclusion, step]')
+                continue
+            pid, conclusion, step = use
+            if pid not in m.places:
+                errors.append(f'{where} unknown place {pid}')
+            elif m.places[pid]['kind'] == 'continent' or 'pos' not in m.places[pid]:
+                errors.append(f'{where} {pid} must be a placed place, not a field')
+            if pid in seen:
+                errors.append(f'{where} {pid} is used twice')
+            seen.add(pid)
+            if not conclusion.strip() or not step.strip() or PLACEHOLDER.search(conclusion + ' ' + step):
+                errors.append(f'{where} {pid} needs the conclusion reached there and the step where the move works')
+        if len(seen) < 3:
+            errors.append(f'{where} a move must decide results in at least three places')
+        parents = {m.places[p].get('parent') for p in seen if p in m.places}
+        if len(seen) >= 3 and len(parents) < 2:
+            errors.append(f'{where} its places must span at least two subfields')
+    return errors
+
+
+def argument_links(m):
+    """place id -> [[argument id, name, conclusion here, step here, [[other place, its conclusion], …]], …]."""
+    out = defaultdict(list)
+    for a in m.arguments:
+        uses = [u for u in a.get('uses', []) if isinstance(u, list) and len(u) == 3 and u[0] in m.places]
+        for pid, conclusion, step in uses:
+            out[pid].append([a['id'], a['name'], conclusion, step, [[o, c] for o, c, _ in uses if o != pid]])
+    return out
+
+
 def thread_course(m, ids):
     """The river's course: the shortest tree through a thread's stations (Prim's, from the first station), so it
     branches where the idea does instead of zigzagging in list order."""
@@ -1551,6 +1608,7 @@ def build_index(m, out, pages=None, walk=None):
         for prereq in place.get('prereqs', []):
             leads[prereq].append(pid)
     by_name = lambda ids: sorted(ids, key=lambda x: m.places[x]['name'].lower())
+    args = argument_links(m)
     search, cards = [], defaultdict(dict)
     for pid, p in sorted(m.places.items()):
         if 'pos' not in p:
@@ -1563,7 +1621,7 @@ def build_index(m, out, pages=None, walk=None):
                         for i in items.get(pid, []) if LAYER_OF[i['kind']] == 'site'],
                 'pap': [{'href': site_href(i['href']), 'label': i['label'], 'k': i['kind'], 'd': i.get('date', '')}
                         for i in items.get(pid, []) if LAYER_OF[i['kind']] == 'papers'],
-                'src': p.get('sources', [])}
+                'src': p.get('sources', []), 'arg': args.get(pid, [])}
         for layer, key in (('site', 'res'), ('papers', 'pap')):
             if card[key]:
                 layers[layer][pid] = len(card[key])
@@ -1621,6 +1679,7 @@ def build_place_pages(m, out, items=None):
         for x in place.get('prereqs', []):
             leads[x].append(pid)
     ref = PlaceHref(m)
+    args = argument_links(m)
     up = '../../'
     by_name = lambda xs: sorted(xs, key=lambda x: m.places[x]['name'].lower())
     for pid in ids:
@@ -1645,15 +1704,26 @@ def build_place_pages(m, out, items=None):
                             f'<span>{" · ".join(filter(None, [i.get("date", ""), i["kind"].capitalize()]))}</span></li>'
                             for i in xs) + '</ul>')
 
+        def proved(uses):
+            if not uses:
+                return ''
+            blocks = ''.join(
+                f'<h3>{html.escape(name)}</h3><p>{html.escape(step, quote=False)}</p><ul class="place-list">' +
+                ''.join(f'<li><a href="{ref(o)}">{html.escape(m.places[o]["name"])}</a> '
+                        f'<span>{html.escape(c, quote=False)}</span></li>' for o, c in others) + '</ul>'
+                for _, name, _, step, others in uses)
+            return '<h2>Proved the same way</h2>' + blocks
+
         own = items.get(pid, [])
-        extra = (places('Before this', by_name(p.get('prereqs', []))) + places('Where it leads', by_name(leads[pid])) +
+        extra = (proved(args.get(pid, [])) +
+                 places('Before this', by_name(p.get('prereqs', []))) + places('Where it leads', by_name(leads[pid])) +
                  places('Related', by_name(p.get('related', []))) +
                  pages('On this site', [i for i in own if LAYER_OF[i['kind']] == 'site']) +
                  pages('Papers and news', [i for i in own if LAYER_OF[i['kind']] == 'papers'][:10]) +
                  '<h2>Sources</h2><ol class="place-sources">' + ''.join(f'<li>{html.escape(x)}</li>' for x in p['sources']) + '</ol>')
         kind = 'Field' if p['kind'] == 'continent' else p['kind'].capitalize()
         summary = html.escape(p['summary'], quote=False)
-        text = body + summary
+        text = body + summary + extra
         mathjax = (f'<script defer src="{up}education/computing/assets/source/mathjax-config.js"></script>'
                    f'<script defer src="{up}education/computing/assets/source/vendor/mathjax/tex-svg.js"></script>'
                    if '\\(' in text or '\\[' in text else '')

@@ -574,3 +574,19 @@ One entry per session, newest last (content/quantummap.md §B9).
 - Checked by eye: the built page, with its formulas typeset.
 - Report after: place pages 13. Problems: none. / Relocations: none.
 - Next: rotate tracks (twelve track-P pages today); then track P for Projectors (286).
+
+## 2026-12-12 — Arguments pilot on the 13 paged places
+- New layer: `arguments.json` records proof moves, each with `move` (the schema), `instance` (the smallest case where it does all the work), `yields` and `uses` `[place, conclusion, step]` (§A4 Arguments). Roads link terms; an argument links places whose results are proved the same way. The key move of each result was found by splitting the result into question, assumptions, key move, conclusion type and obstruction or witness, then testing candidate steps by deletion, minimal instance and transfer.
+- Six moves admitted (at least three places in at least two subfields), covering all 13 paged places:
+  - Invariance fixes the form (uniqueness): Born rule, Probability amplitudes, Inner product.
+  - Split into a parallel and an orthogonal part (bound): Inner product, Spectral theorem, Born rule.
+  - Two computations disagree in sign (impossibility): Hilbert space, Observables, Spectral theorem.
+  - Linearity applied to a superposition (impossibility): Linear operators, Quantum teleportation, Superposition.
+  - Expand in the basis of what acts (construction): Eigenvalues and eigenvectors, Spectral theorem, Hermitian operators, Observables, State vectors, Tensor product.
+  - Cancelling routes (impossibility): Probability amplitudes, Linear operators, Superposition, Born rule.
+- They join 29 place pairs, 23 of them with no direct road between them (for example Spectral theorem with Born rule, Linear operators with Quantum teleportation, Hilbert space with Observables).
+- Held back, below the bar: the generator move (Stone's theorem), at Hermitian operators and Observables only; and counting parameters or dimensions, at Tensor product, State vectors and Hilbert space, all in Mathematical foundations.
+- Builder: `argument_errors` in `check`; `argument_links` feeds a card field `arg` and a **Proved the same way** section on place pages, before "Before this". The card shows it under the same heading, with TeX typeset. Tests in `ArgumentTests`.
+- Checked by eye: the Born rule card and the Spectral theorem page.
+- Report after: place pages 13. Problems: none. / Relocations: none.
+- Next: add the place's moves with each new page (§B7); consider extending `uses` to papers' methods, so that a paper's proof can be linked to the places that share its move.

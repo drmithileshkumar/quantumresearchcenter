@@ -380,6 +380,61 @@ class ThreadTests(unittest.TestCase):
             self.assertIn(f'value="{t["id"]}"', menu)
 
 
+class ArgumentTests(unittest.TestCase):
+    def errors(self, change):
+        m = qmap.load()
+        m.arguments = json.loads(json.dumps(m.arguments))
+        change(m.arguments[0], m)
+        return qmap.argument_errors(m)
+
+    def test_committed_arguments_are_valid(self):
+        m = qmap.load()
+        self.assertGreaterEqual(len(m.arguments), 3)
+        self.assertEqual(qmap.argument_errors(m), [])
+
+    def test_a_move_names_real_places_once_each_with_conclusion_and_step(self):
+        def unknown(a, m): a['uses'].append(['no-such-place', 'A result.', 'A step.'])
+        def twice(a, m): a['uses'].append(list(a['uses'][0]))
+        def silent(a, m): a['uses'][0][2] = ' '
+        def field(a, m): a['uses'].append(['quantum-computing', 'A result.', 'A step.'])
+        def kind(a, m): a['yields'] = 'insight'
+        def few(a, m): del a['uses'][2:]
+        for change, message in [(unknown, 'unknown place no-such-place'), (twice, 'is used twice'),
+                                (silent, 'needs the conclusion'), (field, 'not a field'), (kind, 'yields must be'),
+                                (few, 'at least three places')]:
+            with self.subTest(message):
+                self.assertTrue(any(message in e for e in self.errors(change)), self.errors(change))
+
+    def test_a_move_must_cross_subfields(self):
+        m = qmap.load()
+        parent = m.places[m.arguments[0]['uses'][0][0]]['parent']
+        same = [p for p, v in m.places.items() if v.get('parent') == parent and 'pos' in v][:3]
+        def narrow(a, m): a['uses'] = [[p, 'A result.', 'A step.'] for p in same]
+        self.assertTrue(any('at least two subfields' in e for e in self.errors(narrow)))
+
+    def test_moves_reach_cards_and_pages(self):
+        m = qmap.load()
+        a = m.arguments[0]
+        (pid, conclusion, step), other = a['uses'][0], a['uses'][1][0]
+        links = qmap.argument_links(m)[pid]
+        here = next(l for l in links if l[0] == a['id'])
+        self.assertEqual(here[1:4], [a['name'], conclusion, step])
+        self.assertIn(other, [o for o, _ in here[4]])
+        self.assertNotIn(pid, [o for o, _ in here[4]])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / 'places').mkdir()
+            qmap.build_index(m, out)
+            qmap.build_place_pages(m, out)
+            cards = {}
+            for f in (out / 'cards').glob('*.json'):
+                cards.update(json.loads(f.read_text()))
+            text = (out / 'places' / f'{pid}.html').read_text() if m.places[pid].get('page') else ''
+        self.assertIn(a['id'], [l[0] for l in cards[pid]['arg']])
+        if text:
+            self.assertIn('<h2>Proved the same way</h2>', text)
+
+
 class PlacePageTests(unittest.TestCase):
     def render(self, text, root=None):
         problems = []

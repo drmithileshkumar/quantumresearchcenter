@@ -1,0 +1,78 @@
+[
+  {
+    "id": "invariance-fixes-the-form",
+    "name": "A requirement on every state fixes the form",
+    "move": "Demand that a rule hold for every state, or in every basis, and test it on one well-chosen state; usually only one form survives.",
+    "instance": "If probabilities were \\(|c_i|^q\\), the state \\(\\ket+\\) measured in the basis \\(\\ket0,\\ket1\\) would give a total of \\(2\\cdot2^{-q/2}\\), which is 1 only for \\(q=2\\).",
+    "yields": "uniqueness",
+    "uses": [
+      ["born-rule", "Probabilities are squared moduli of amplitudes.", "Probabilities must sum to one in every basis; unitaries preserve the sum of squared moduli and no other power, so only \\(q=2\\) works."],
+      ["probability-amplitudes", "Every step of a quantum process is unitary.", "Total probability must stay one for every starting state, so each step must preserve the length of the amplitude vector."],
+      ["inner-product", "The first slot of the inner product is conjugated.", "Every nonzero vector must have positive length; without the conjugate, \\((1,i)\\) would have length zero."]
+    ]
+  },
+  {
+    "id": "parallel-and-orthogonal-parts",
+    "name": "Split into a parallel and an orthogonal part",
+    "move": "Write a vector as its projection onto a direction or subspace plus a remainder orthogonal to it; lengths then add by Pythagoras, and the remainder can be treated on its own.",
+    "instance": "\\(\\ket\\psi=\\braket{\\phi}{\\psi}\\ket\\phi+\\ket{\\psi_\\perp}\\) gives \\(1=|\\braket{\\phi}{\\psi}|^2+\\|\\psi_\\perp\\|^2\\), so \\(|\\braket{\\phi}{\\psi}|^2\\le1\\).",
+    "yields": "bound",
+    "uses": [
+      ["inner-product", "A transition probability never exceeds one (Cauchy–Schwarz).", "Split \\(\\ket\\psi\\) along \\(\\ket\\phi\\) and orthogonal to it; the squared lengths of the two parts add to one."],
+      ["spectral-theorem", "A Hermitian operator has an orthonormal eigenbasis.", "Vectors orthogonal to one eigenvector are mapped among themselves, \\(\\braket{v_1}{Aw}=\\lambda_1\\braket{v_1}{w}=0\\), so the argument repeats on that smaller space."],
+      ["born-rule", "An outcome spanning a subspace has probability \\(\\|P_i\\ket\\psi\\|^2\\).", "The state splits into its part inside the outcome's subspace and a part orthogonal to it; the squared length of the first is the probability."]
+    ]
+  },
+  {
+    "id": "sign-obstruction",
+    "name": "Two computations disagree in sign",
+    "move": "Compute one quantity in two legitimate ways and find that one way forces it to be nonnegative, or \\(+1\\), while the other forces it negative, or \\(-1\\); the assumed object cannot exist.",
+    "instance": "A real matrix \\(R\\) with \\(R^2=X\\) would have \\((\\det R)^2=\\det X=-1\\), but the square of a real number is never negative.",
+    "yields": "impossibility",
+    "uses": [
+      ["hilbert-space", "Quantum amplitudes must be complex.", "A half swap \\(R\\) with \\(R^2=X\\) needs \\((\\det R)^2=-1\\), impossible over the reals."],
+      ["observables", "Observables cannot all have values fixed independently of what is measured with them (Kochen–Specker, Mermin–Peres).", "The product of the nine values is \\(+1\\) counted by rows and \\(-1\\) counted by columns."],
+      ["spectral-theorem", "Over the real numbers an operator may have no eigenvector.", "A \\(90^\\circ\\) rotation has \\(\\lambda^2=-1\\), which no real \\(\\lambda\\) satisfies, so the induction needs complex numbers."]
+    ]
+  },
+  {
+    "id": "linearity-on-a-superposition",
+    "name": "Apply linearity to a superposition",
+    "move": "Fix what a linear map does on basis states, then apply it to a superposition: the result is forced, and either it delivers what is wanted for every state at once or it contradicts what was wanted.",
+    "instance": "A copier with \\(\\ket0\\mapsto\\ket{00}\\) and \\(\\ket1\\mapsto\\ket{11}\\) must send \\((\\ket0+\\ket1)/\\sqrt2\\) to \\((\\ket{00}+\\ket{11})/\\sqrt2\\), not to two copies.",
+    "yields": "impossibility",
+    "uses": [
+      ["linear-operators", "No machine copies an unknown state (no-cloning).", "Copying basis states and linearity force a superposition into an entangled pair rather than two copies."],
+      ["quantum-teleportation", "Teleportation works for every unknown state.", "Rewriting \\(\\ket\\psi\\ket{\\Phi^+}\\) in the Bell basis is linear in \\(\\alpha\\) and \\(\\beta\\), so one Pauli correction per outcome restores every \\(\\ket\\psi\\) at once."],
+      ["superposition", "A superposition's probabilities contain an interference term.", "The amplitude of an outcome is \\(\\alpha A_a+\\beta A_b\\), the same combination of the parts' amplitudes, and squaring it produces the cross term."]
+    ]
+  },
+  {
+    "id": "expand-in-the-right-basis",
+    "name": "Expand in the basis of what acts",
+    "move": "Rewrite the state in the eigenbasis of the operator that acts on it, or of the measurement being made; each coefficient then evolves or is read off on its own.",
+    "instance": "\\(\\ket{\\uparrow_z}=(\\ket{\\uparrow_x}+\\ket{\\downarrow_x})/\\sqrt2\\), so a spin up along \\(z\\) is found up along \\(x\\) half the time.",
+    "yields": "construction",
+    "uses": [
+      ["eigenvalues-and-eigenvectors", "A particle in a double well oscillates, \\(P_R=\\sin^2(\\Delta t/\\hbar)\\).", "In the energy eigenbasis each component only turns its phase; rewriting \\(\\ket L\\) there gives the oscillation."],
+      ["spectral-theorem", "Entropy and trace distance are functions of eigenvalues.", "In the eigenbasis \\(f(\\rho)=\\sum_i f(\\lambda_i)P_i\\), so \\(-\\tr\\rho\\log\\rho\\) and \\(\\tfrac12\\tr|\\rho-\\sigma|\\) need only the eigenvalues."],
+      ["hermitian-operators", "\\(e^{-iAt}=\\cos t\\,I-i\\sin t\\,A\\) when \\(A^2=I\\).", "The eigenvalues are \\(\\pm1\\), so in the eigenbasis the exponential acts as \\(e^{\\mp it}\\) and splits into even and odd parts."],
+      ["observables", "Measuring \\(x\\) between two \\(z\\) measurements erases the \\(z\\) value.", "Expanding \\(\\ket{\\uparrow_z}\\) in the \\(x\\) eigenbasis and \\(\\ket{\\uparrow_x}\\) in the \\(z\\) eigenbasis gives \\(1/2\\) at each step."],
+      ["state-vectors", "Three tests recover a qubit's Bloch angles.", "Expanding the state in the eigenbases of \\(Z\\), \\(X\\) and \\(Y\\) gives three averages, the Bloch coordinates."],
+      ["tensor-product", "After A is measured, B's state depends on A's outcome.", "Regrouping the joint state in A's measurement basis gives \\((\\ket0\\ket++\\ket1\\ket-)/\\sqrt2\\)."]
+    ]
+  },
+  {
+    "id": "cancelling-routes",
+    "name": "Signed routes cancel",
+    "move": "Sum the contributions of all indistinguishable routes to an outcome and pair them so that equal magnitudes with opposite signs cancel; the outcome becomes impossible, or a predicted term vanishes identically.",
+    "instance": "Two Hadamards: the routes from \\(\\ket0\\) to \\(\\ket1\\) carry \\(\\tfrac12\\) and \\(-\\tfrac12\\), so \\(HH\\ket0=\\ket0\\).",
+    "yields": "impossibility",
+    "uses": [
+      ["probability-amplitudes", "Two layers of Hadamards return every qubit to \\(\\ket0\\).", "Half of the \\(2^n\\) routes to any \\(y\\ne0\\cdots0\\) carry \\(+1\\) and half \\(-1\\): \\(\\sum_x(-1)^{x\\cdot y}=0\\)."],
+      ["linear-operators", "A balanced Mach–Zehnder sends every photon to one port.", "The two routes to the dark port carry \\(\\tfrac12\\) and \\(\\tfrac12 i^2=-\\tfrac12\\)."],
+      ["superposition", "One detector of a balanced interferometer never fires.", "Its two route amplitudes are \\(\\tfrac12\\) and \\(-\\tfrac12\\), so the interference term cancels the rest."],
+      ["born-rule", "There is no three-path interference, \\(I_3=0\\) (Sorkin).", "Squaring a sum gives only pairwise cross terms, and in the alternating sum each one appears with opposite signs."]
+    ]
+  }
+]

@@ -35,6 +35,7 @@ content/quantum-map/           data (committed; private, not published)
   places/<continent>.json      every other place in that continent; one file per continent keeps diffs small
   crosswalk.json               {"<site page path>": ["place-id", …]}: existing content → places (§A6 Layers)
   threads.json                 the deep ideas that run through many places (§A4 Threads)
+  arguments.json               the proof moves that decide results in many places (§A4 Arguments)
   LOG.md                       one entry per session (§B9)
 quantum-map/
   build.py                     builder: place, check, report, build (picked up by scripts/build_all.py)
@@ -185,6 +186,36 @@ A topic card says what one place is. What only the whole map can show is the sam
 
 Where two or more threads share a station is a **confluence**; nothing records confluences, as the interface finds them. A good thread crosses at least two fields; one that stays inside a subfield is that subfield's summary, not a thread.
 
+### Arguments (`arguments.json`, an array)
+
+Prerequisites and related links connect terms: to read about the Born rule you need the inner product. They do not say that the Born rule, the inner product and the probability amplitudes are each *proved* the same way. An **argument** records one proof move, the step that does the work in a derivation, and every place where it decides a result. A thread says an object or idea recurs; an argument says a way of reasoning recurs.
+
+```json
+{
+  "id": "parallel-and-orthogonal-parts",
+  "name": "Split into a parallel and an orthogonal part",
+  "move": "Write a vector as its component along a chosen direction plus a remainder orthogonal to it; the two parts do not interfere, so lengths add (Pythagoras) …",
+  "instance": "Cauchy–Schwarz: write \\(\\ket{\\phi}=c\\ket{\\psi}+\\ket{r}\\) with \\(\\braket{\\psi|r}=0\\) …",
+  "yields": "bound",
+  "uses": [
+    ["inner-product", "A transition probability never exceeds one (Cauchy–Schwarz).", "The remainder orthogonal to ψ only adds length, so |⟨ψ|φ⟩| ≤ ‖φ‖."]
+  ]
+}
+```
+
+- **`move`**: the schema, stated so that it could be applied to a problem not on the list. It is not a topic ("orthogonality") but a step ("split off the orthogonal part, which only adds length").
+- **`instance`**: the smallest example where the move does all the work, in TeX.
+- **`yields`**: what kind of conclusion the move reaches: `impossibility`, `uniqueness`, `bound`, `existence`, `construction` or `equivalence`.
+- **`uses`**: `[place id, conclusion, step]`. The conclusion is the result reached at that place, one sentence; the step says where in its derivation the move works. A use with no conclusion, or one where the move appears but decides nothing, does not belong.
+
+**Finding the key move.** Break a result into five parts: the question it answers, its assumptions, the key move, the type of conclusion, and the obstruction or witness that makes it true. Three tests pick out the key move among the steps of a proof:
+
+1. *Deletion*: without this step the proof fails, not merely gets longer.
+2. *Minimal instance*: there is a small example where the step alone does everything, and that becomes `instance`.
+3. *Transfer*: the same step, unchanged, proves something at another place.
+
+**Admission.** A move enters only when it decides results at three places or more, in at least two subfields; `check` enforces both. Candidates below the bar go in `LOG.md` until a page brings them to it. Write uses only for places whose derivation is written out, that is places with pages or a paper's method, so that the step can be checked against the text.
+
 ## A5. The builder (`quantum-map/build.py`)
 
 Subcommands:
@@ -246,6 +277,7 @@ A new place goes inside its parent's territory:
 - positions match the last committed version for every place that existed before. The check compares against `git show HEAD:…`, which enforces "never moves". A moved place passes only if `LOG.md` contains the line ``Relocated `ID` from [x, y]: reason``. A place that disappears passes only if its id is kept in some place's `former_ids`. While a re-survey is uncommitted (`layout.json`'s `surveyed` date differs from the committed one and `LOG.md` contains `Re-surveyed the map on DATE`), every place may have moved.
 - neighbouring coastlines do not overlap.
 - every thread has a unique id and colour, a name, an idea and at least three stations; each station is a placed place (not a field), appears once and says how the idea appears there; no gap names a place the map now has.
+- every argument has a unique kebab-case id, a name, a move, an instance and a valid `yields`; each use is a placed place (not a field), appears once, and gives both the conclusion and the step; it has at least three places in at least two subfields.
 
 ### Report (`report`)
 
@@ -311,6 +343,7 @@ Selecting a place opens a side panel (a bottom sheet on narrow screens) containi
 - **Prerequisites** and **Leads to** lists
 - related places and `also_in` places
 - **Threads through here**: each thread that has this place as a station, with the line saying how the idea appears here. A thread's name opens the thread (§A6 Threads).
+- **Proved the same way**: each argument with this place among its uses, with the step here and the other places it decides, each with its conclusion
 - **On this site** (resources)
 - a **Read the full page** link to the place page, if there is one
 - **Inside** (its children) and **Sources**, as disclosures
@@ -554,6 +587,8 @@ The builder adds the title, the summary as the standfirst, the map links, and th
 - `[text](/path/from/site/root.html)` for site pages (checked to exist) and `[text](https://…)` for external pages
 - `[[place-id]]` links another place, to its page if it has one and to the map otherwise; the text is the place's name. Inside a sentence, give lowercase text: `[[lattice-surgery|lattice surgery]]`.
 - no raw HTML
+
+Once the page is written, look for its key moves (§A4 Arguments): add the place to an argument whose move decides a result here, and note in `LOG.md` a move that recurs but is still below the bar. The page shows them under **Proved the same way**.
 
 Then set `page: true` (and `status: paged` once the place is linked), run `python3 quantum-map/build.py check`, `scripts/build_all.py` and `scripts/check_site.py`, and read the built page, for example with `node tests/js/quantum_map_browser.js --url quantum-map/places/<id>.html --snap page.png`.
 
